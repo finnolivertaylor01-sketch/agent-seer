@@ -131,11 +131,15 @@ import SwiftUI
     func branchIndent(_ row: Row) -> Double {
         row.branch && stage < 2 ? GlassConfig.branchIndent - GlassConfig.cardIconSize : 0
     }
+    /// The width of a branch's tree line, in the icon's place.
+    func branchSlot(_ row: Row) -> Double { GlassConfig.cardIconSize + branchIndent(row) }
     /// A row's clickable part, the icon and name (what highlights on hover):
     /// its left edge and width, from the card's left edge.
     func rowHitSpan(_ row: Row) -> (x: Double, width: Double) {
         let pad = GlassConfig.cardRowHighlightPadH
-        return (Self.listPadH + branchIndent(row) - pad, GlassConfig.cardIconSize + GlassConfig.cardIconGap + nameWidth(row) + 2 * pad)
+        // A branch: just its name (its tree line isn't part of it).
+        let skip = row.branch ? branchSlot(row) + GlassConfig.cardIconGap : 0
+        return (Self.listPadH + skip - pad, GlassConfig.cardIconSize + GlassConfig.cardIconGap + branchIndent(row) - skip + nameWidth(row) + 2 * pad)
     }
     private var statusColumn: Double {
         ceil(runRows.map {
@@ -433,7 +437,7 @@ import SwiftUI
                                reach: stage >= 2 ? GlassConfig.cardNameGap : iconGap)
                         .stroke(.primary.opacity(GlassConfig.branchLineOpacity),
                                 style: StrokeStyle(lineWidth: GlassConfig.branchLineWidth, lineCap: .round, lineJoin: .round))
-                        .frame(width: GlassConfig.cardIconSize + branchIndent(row), height: GlassConfig.cardIconSize)
+                        .frame(width: branchSlot(row), height: GlassConfig.cardIconSize)
                         .accessibilityLabel("Branch of the run above")
                 } else {
                     Image(systemName: row.icon ?? AgentKind.code.symbol)
@@ -455,6 +459,8 @@ import SwiftUI
                     .fill(row.colour.opacity(hoveredRow == row.id ? GlassConfig.cardRowHighlightOpacity : 0))
                     .padding(.horizontal, -GlassConfig.cardRowHighlightPadH)
                     .padding(.vertical, -GlassConfig.cardRowHighlightPadV)
+                    // A branch: behind its name only, not its tree line.
+                    .padding(.leading, row.branch ? branchSlot(row) + iconGap : 0)
             }
             .animation(.easeOut(duration: 0.12), value: hoveredRow == row.id)
             // The same width on every row (a branch's line takes room from its name,
