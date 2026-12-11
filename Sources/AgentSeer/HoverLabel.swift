@@ -125,8 +125,12 @@ import SwiftUI
     func nameWidth(_ row: Row) -> Double {
         min(ceil(Self.width(row.name, GlassConfig.cardTextSize, .medium)) + 2, nameColumn - branchIndent(row))
     }
-    /// A branch's indent (its arrow's room), taken from its name column.
-    func branchIndent(_ row: Row) -> Double { row.branch ? GlassConfig.branchIndent : 0 }
+    /// How much further in a branch's name starts than other names (taken
+    /// from its name column). Collapsed (no names) there's none: the tree line
+    /// fits in the icon's place, so the statuses stay lined up.
+    func branchIndent(_ row: Row) -> Double {
+        row.branch && stage < 2 ? GlassConfig.branchIndent - GlassConfig.cardIconSize : 0
+    }
     /// A row's clickable part, the icon and name (what highlights on hover):
     /// its left edge and width, from the card's left edge.
     func rowHitSpan(_ row: Row) -> (x: Double, width: Double) {
@@ -420,19 +424,22 @@ import SwiftUI
         let index = Double(rows.firstIndex { $0.id == row.id } ?? 0)
         let fade = Animation.easeOut(duration: GlassConfig.stageFadeSeconds).delay(index * GlassConfig.stageStaggerSeconds)
         HStack(spacing: 0) {
-            // A branch: indented, with a tree line down from the run it came from.
-            if row.branch {
-                BranchLine(first: row.firstBranch, last: row.lastBranch, pitch: Self.rowHeight + Self.rowGap)
-                    .stroke(.primary.opacity(GlassConfig.branchLineOpacity),
-                            style: StrokeStyle(lineWidth: GlassConfig.branchLineWidth, lineCap: .round, lineJoin: .round))
-                    .frame(width: GlassConfig.branchIndent, height: Self.rowHeight)
-                    .accessibilityLabel("Branch of the run above")
-            }
             // Icon and name: the hovered row's highlight sits behind just these.
             HStack(spacing: iconGap) {
-                Image(systemName: row.icon ?? AgentKind.code.symbol)
-                    .font(.system(size: GlassConfig.cardIconSize * 0.75, weight: .regular))
-                    .frame(width: GlassConfig.cardIconSize, height: GlassConfig.cardIconSize)
+                if row.branch {
+                    // A branch is always the same kind of agent as the run it came
+                    // from, so no icon: the tree line down from that run takes its place.
+                    BranchLine(first: row.firstBranch, last: row.lastBranch, pitch: Self.rowHeight + Self.rowGap,
+                               reach: stage >= 2 ? GlassConfig.cardNameGap : iconGap)
+                        .stroke(.primary.opacity(GlassConfig.branchLineOpacity),
+                                style: StrokeStyle(lineWidth: GlassConfig.branchLineWidth, lineCap: .round, lineJoin: .round))
+                        .frame(width: GlassConfig.cardIconSize + branchIndent(row), height: GlassConfig.cardIconSize)
+                        .accessibilityLabel("Branch of the run above")
+                } else {
+                    Image(systemName: row.icon ?? AgentKind.code.symbol)
+                        .font(.system(size: GlassConfig.cardIconSize * 0.75, weight: .regular))
+                        .frame(width: GlassConfig.cardIconSize, height: GlassConfig.cardIconSize)
+                }
                 RetypedText(text: row.name, chars: chars)
                     .font(.system(size: GlassConfig.cardTextSize, weight: .medium))
                     .foregroundStyle(.primary)
@@ -450,7 +457,9 @@ import SwiftUI
                     .padding(.vertical, -GlassConfig.cardRowHighlightPadV)
             }
             .animation(.easeOut(duration: 0.12), value: hoveredRow == row.id)
-            .frame(width: GlassConfig.cardIconSize + iconGap + nameColumn - branchIndent(row), alignment: .leading)
+            // The same width on every row (a branch's line takes room from its name,
+            // not from this), so the statuses all line up.
+            .frame(width: GlassConfig.cardIconSize + iconGap + nameColumn, alignment: .leading)
             .padding(.trailing, GlassConfig.cardNameGap)
             StatusDot(status: row.status)
                 .padding(.trailing, GlassConfig.cardDotGap)
@@ -562,13 +571,16 @@ private struct BranchLine: Shape {
     var last: Bool
     /// One row plus the gap: how far up the row above's middle is.
     var pitch: Double
+    /// The empty space after this shape before the row's next words (the
+    /// name, or collapsed, the status dot): the line runs into it.
+    var reach: Double
 
     func path(in rect: CGRect) -> Path {
         let x = GlassConfig.cardIconSize / 2           // under the original's icon
         let mid = rect.midY
         let top = mid - pitch                           // the row above's middle
-        // The same clear space at both ends, from the icons' ink (not their frames).
-        let end = rect.maxX - (GlassConfig.cardIconInkWidth - GlassConfig.cardIconSize) / 2 - GlassConfig.branchLineGap
+        // Stops the same clear space short of what follows as it starts under the icon above.
+        let end = max(rect.maxX + reach - GlassConfig.branchLineGap, x + GlassConfig.branchCornerRadius + 2)
         let r = GlassConfig.branchCornerRadius
         var p = Path()
         // The first starts just under the original's icon; the rest carry on

@@ -237,7 +237,8 @@ public enum GlassConfig {
     /// A row's ×, shown on hover in place of its time: size and resting opacity.
     public static let clearButtonSize: Double = 16
     public static let clearButtonOpacity: Double = 0.55
-    /// A branched run, under the run it came from: how far in, and its arrow's size.
+    /// A branched run: the room its tree line takes in place of the agent icon
+    /// (names shown). Collapsed, the line fits in the icon's own width.
     public static let branchIndent: Double = 30
     /// The tree line from a run down to its branches: as thick as the agent
     /// icon's strokes, its strength, how far it stops short of a branch's icon,
