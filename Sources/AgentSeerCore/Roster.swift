@@ -60,6 +60,14 @@ public struct Roster: Equatable, Sendable {
         update(sessions: sessions)
     }
 
+    /// Stop tracking a run (its row's ×), whatever its state, until that state
+    /// changes: a working run you don't care about comes back when it finishes.
+    public mutating func clear(sessionID: String, sessions: [Session]) {
+        guard let session = sessions.first(where: { $0.id == sessionID }), session.state != .idle else { return }
+        dismissed[sessionID] = session.state
+        update(sessions: sessions)
+    }
+
     /// Back from "Past runs" to the bubble, as it is (e.g. dismissed by
     /// accident: kept as a reminder).
     public mutating func restore(sessionID: String, sessions: [Session]) {

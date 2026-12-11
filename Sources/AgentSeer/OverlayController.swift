@@ -301,8 +301,10 @@ final class OverlayController {
             // A run: pointing hand (click to go there). The open card itself:
             // open hand (drag it, or click to close).
             let open = model.open || model.expanded
+            // A row's empty space (around its ×) is the card itself, not a run.
+            let onRun = row != nil && row?.hasPrefix("line:") == false
             (hovered == nil ? NSCursor.arrow : row == Self.resizeID ? NSCursor.resizeLeftRight
-                : row == nil && open ? NSCursor.openHand : NSCursor.pointingHand).set()
+                : !onRun && open ? NSCursor.openHand : NSCursor.pointingHand).set()
             #if DEBUG
             print("[hover]", hovered ?? "none")
             #endif
@@ -551,7 +553,7 @@ final class OverlayController {
             let rowID = String(id.dropFirst("row:clear:".count))
             if let slot = model.visibleSlots.first(where: { $0.id == rowID }) {
                 model.hoveredRowID = nil
-                model.dismiss(slot)
+                model.clear(slot)
                 DispatchQueue.main.asyncAfter(deadline: .now() + GlassConfig.typeRowSeconds + 0.1) { [weak self] in
                     self?.updateClickThrough()
                 }

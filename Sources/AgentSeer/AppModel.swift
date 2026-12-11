@@ -500,6 +500,18 @@ final class AppModel {
     var poppingIDs: Set<String> = []
     var hop: HopPhase = .shown
 
+    /// A run's ×: off the bubble whatever its state, until that state changes.
+    func clear(_ slot: BubbleSlot) {
+        guard let id = slot.sessionID else { return }
+        poppingIDs.insert(slot.id)
+        DispatchQueue.main.async { [self] in
+            roster.clear(sessionID: id, sessions: allSessions)
+            DispatchQueue.main.asyncAfter(deadline: .now() + GlassConfig.popSeconds + 0.3) { [self] in
+                poppingIDs.remove(slot.id)
+            }
+        }
+    }
+
     func dismiss(_ slot: BubbleSlot) {
         guard slot.isDismissible, let id = slot.sessionID else { return }
         // Mark it first, so it leaves with the pop instead of merging back.
@@ -613,8 +625,8 @@ final class AppModel {
     }
 
     func removeFakeAgent() {
-        guard !fakeSessions.isEmpty else { return }
-        fakeSessions.removeLast()
+        guard let last = fakeSessions.last else { return }
+        removeFake(last.id)
     }
 
     func removeAllFakeAgents() {

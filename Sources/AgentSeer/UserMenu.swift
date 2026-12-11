@@ -2,8 +2,8 @@ import AgentSeerCore
 import AppKit
 import SwiftUI
 
-/// The menu bar menu a user would see: their runs (grouped like the expanded
-/// view), past runs, and a few settings. The dev menu next to it has the rest.
+/// The menu bar menu a user would see: open all agents, a few settings, the
+/// per-app styles, privacy, setup and quit. The dev menu next to it has the rest.
 struct UserMenu: View {
     let model: AppModel
 

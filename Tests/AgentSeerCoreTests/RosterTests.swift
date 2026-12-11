@@ -86,6 +86,23 @@ private func session(_ id: String, _ state: AgentState, t: Double = 0) -> Sessio
         #expect(r.slots.allSatisfy { !$0.isDismissible })
     }
 
+    @Test func clearingHidesAnyRunUntilItsStateChanges() {
+        var r = Roster(maxVisible: 3)
+        var sessions = [session("w", .working, t: 1), session("n", .needsInput, t: 2)]
+        r.update(sessions: sessions)
+        r.clear(sessionID: "w", sessions: sessions)
+        r.clear(sessionID: "n", sessions: sessions)
+        #expect(r.slots.map(\.sessionID) == [nil])  // just the empty bubble
+
+        sessions[0].state = .working  // still working: stays cleared
+        r.update(sessions: sessions)
+        #expect(r.slots.map(\.sessionID) == [nil])
+
+        sessions[0].state = .finished  // it finished: back
+        r.update(sessions: sessions)
+        #expect(r.slots.map(\.sessionID) == ["w"])
+    }
+
     @Test func dismissedBubbleReturnsWhenStateChanges() {
         var r = Roster(maxVisible: 3)
         var sessions = [session("a", .working, t: 1), session("b", .finished, t: 2)]

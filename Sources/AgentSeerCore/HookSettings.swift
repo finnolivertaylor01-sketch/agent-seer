@@ -69,7 +69,8 @@ public enum HookSettings {
     /// Always exits 0 with no output, so it can never change what Claude does.
     public static let script = #"""
     #!/bin/bash
-    # Agent Seer status hook. Installed by Agent Seer; remove it from the app's menu.
+    # Agent Seer status hook. Installed by Agent Seer. To remove it, run:
+    #   "/Applications/Agent Seer.app/Contents/MacOS/AgentSeer" --uninstall-hooks
     # Records WHICH event happened in a Claude Code session, never what was said.
     # Always exits 0 and prints nothing, so it can't change what Claude does.
     input=$(cat)

@@ -138,7 +138,8 @@ import SwiftUI
     func rowHitSpan(_ row: Row) -> (x: Double, width: Double) {
         let pad = GlassConfig.cardRowHighlightPadH
         // A branch: just its name (its tree line isn't part of it).
-        let skip = row.branch ? branchSlot(row) + GlassConfig.cardIconGap : 0
+        // Collapsed (no names), the line is all there is: it's the clickable part.
+        let skip = row.branch && stage < 2 ? branchSlot(row) + GlassConfig.cardIconGap : 0
         return (Self.listPadH + skip - pad, GlassConfig.cardIconSize + GlassConfig.cardIconGap + branchIndent(row) - skip + nameWidth(row) + 2 * pad)
     }
     private var statusColumn: Double {
@@ -460,7 +461,8 @@ import SwiftUI
                     .padding(.horizontal, -GlassConfig.cardRowHighlightPadH)
                     .padding(.vertical, -GlassConfig.cardRowHighlightPadV)
                     // A branch: behind its name only, not its tree line.
-                    .padding(.leading, row.branch ? branchSlot(row) + iconGap : 0)
+                    // (Collapsed, no names: behind the line, the only thing there.)
+                    .padding(.leading, row.branch && stage < 2 ? branchSlot(row) + iconGap : 0)
             }
             .animation(.easeOut(duration: 0.12), value: hoveredRow == row.id)
             // The same width on every row (a branch's line takes room from its name,
